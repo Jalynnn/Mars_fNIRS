@@ -20,16 +20,16 @@ warning('off', 'MATLAB:dispatcher:nameConflict');
 
 % Add NIRS Toolbox to MATLAB Path
 % https://github.com/huppertt/nirs-toolbox.git
-addpath(genpath('D:\GitHub\nirs-toolbox')) % PC
+addpath(genpath('C:\GitHub\nirs-toolbox')) % PC
 % addpath(genpath('C:\Users\Jalynn\Documents\GitHub\nirs-toolbox')) % Laptop
 
 % Add NIRS SPM 
 % https://github.com/spm/spm12.git
-addpath('D:\GitHub\spm12') % PC
+addpath('C:\Users\caraa\OneDrive\Documentos\MATLAB\spm12-main') % PC
 % addpath('C:\Users\Jalynn\Documents\GitHub\spm12') % Laptop
 
 % https://www.nitrc.org/projects/nirs_spm/
-addpath('D:\GitHub\NIRS_SPM_v4_r1') % PC
+addpath('C:\Users\caraa\OneDrive\Documentos\MATLAB\NIRS_SPM_v4_r1') % PC
 % addpath('C:\Users\Jalynn\Downloads\NIRS_SPM_v4_r1') % Laptop
 
 %% 2. Load NIRS Files
@@ -45,11 +45,11 @@ addpath('D:\GitHub\NIRS_SPM_v4_r1') % PC
 fprintf('--- Load the NIRS Files for Each Ptp ---\n')
 
 % Add Data Directory
-Directory = 'D:\GitHub\Mars_fNIRS\Data\fNIRS'; % PC
+Directory = 'C:\Users\caraa\OneDrive\Documentos\GitHub\Mars_fNIRS\Data\fNIRS'; % PC
 % Directory = 'C:\Users\Jalynn\Documents\GitHub\Mars_fNIRS\Data\fNIRS'; % Laptop
 
 % NIRS File for Ptp1:
-% filePath = 'D:\GitHub\Mars_fNIRS\Data\fNIRS\2025-10-26-P1\2025-10-26_001.nirs';
+% filePath = 'C:\GitHub\Mars_fNIRS\Data\fNIRS\2025-10-26-P1\2025-10-26_001.nirs';
 % info = whos('-file', filePath);
 % disp(table({info.name}', {info.size}', {info.class}', 'VariableNames', {'Name', 'Size', 'Class'}));
     %  Name          Size           Class   
@@ -126,7 +126,7 @@ fprintf('\n--- Loading Participants Complete ---\n')
 %% 3. Attach Demographics Metadata
 
 % demo_file = 'C:\Users\Jalynn\Documents\GitHub\Mars_fNIRS\Data\Demographics\fnirs_demographics_V61(in).csv'; % Laptop
-demo_file = 'D:\GitHub\Mars_fNIRS\Data\Demographics\fnirs_demographics_spy_V61(in).csv'; % PC
+demo_file = 'C:\Users\caraa\OneDrive\Documentos\GitHub\Mars_fNIRS\Data\Demographics\fnirs_demographics_spy_V6.csv'; % PC
 
 demo_table = readtable(demo_file);
 
@@ -171,7 +171,7 @@ fprintf('Demographics attached for %d participants.\n', length(raw));
 fprintf('\n--- Extracting Events for Each Participant ---\n')
 
 % Load Events File
-event_csv_path = 'D:\GitHub\Mars_fNIRS\Data\Events\spy_events_all_sessionsV5(in).csv'; % PC
+event_csv_path = 'C:\Users\caraa\OneDrive\Documentos\GitHub\Mars_fNIRS\Data\Events\spy_events_all_sessionsV5.csv'; % PC
 % event_csv_path = 'C:\Users\Jalynn\Documents\GitHub\Mars_fNIRS\Data\Events\spy_events_all_sessionsV5(in).csv'; % Laptop
 event_table = readtable(event_csv_path);
 
@@ -700,7 +700,7 @@ fprintf('\nCohort Channel QC Complete: %d participants usable for GLM/ROI analys
 
 % Write CSV report into Derivatives folder
 % qa_export_dir = 'C:\Users\Jalynn\Documents\GitHub\Mars_fNIRS\Output\Preprocess'; % Laptop 
-qa_export_dir = 'D:\GitHub\Mars_fNIRS\Output\Preprocess'; % PC
+qa_export_dir = 'C:\Users\caraa\OneDrive\Documentos\GitHub\Mars_fNIRS\Output\Preprocess'; % PC
 
 if ~exist(qa_export_dir, 'dir')
     mkdir(qa_export_dir);
@@ -786,7 +786,7 @@ fprintf('\n--- Preprocessing Pipeline Complete ---\n')
 
 % Folder to save the export to
 % export_dir = 'C:\Users\Jalynn\Documents\GitHub\Mars_fNIRS\Output\Preprocess'; % Laptop
-export_dir = 'D:\GitHub\Mars_fNIRS\Output\Preprocess'; % PC
+export_dir = 'C:\Users\caraa\OneDrive\Documentos\GitHub\Mars_fNIRS\Output\Preprocess'; % PC
 
 % Name of the output file
 save_file = fullfile(export_dir, 'Hb_preprocessed_cohort.mat');

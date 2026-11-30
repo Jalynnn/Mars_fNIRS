@@ -24,15 +24,15 @@ warning('off', 'MATLAB:dispatcher:nameConflict');
 
 % Add NIRS Toolbox to MATLAB Path
 % addpath(genpath('C:\Users\Jalynn\Documents\GitHub\nirs-toolbox')) % Laptop
-addpath(genpath('D:\GitHub\nirs-toolbox')) % PC
+addpath(genpath('C:\Users\caraa\OneDrive\Documentos\MATLAB\nirs-toolbox-master')) % PC
 
 % Add NIRS SPM 
 % addpath('C:\Users\Jalynn\Documents\GitHub\spm12') % Laptop
-addpath('D:\GitHub\spm12') % PC
+addpath('C:\Users\caraa\OneDrive\Documentos\MATLAB\spm12-main') % PC
 
 % https://www.nitrc.org/projects/nirs_spm/
 % addpath('C:\Users\Jalynn\Downloads\NIRS_SPM_v4_r1') % Laptop
-addpath('D:\GitHub\NIRS_SPM_v4_r1') % PC
+addpath('C:\Users\caraa\OneDrive\Documentos\MATLAB\NIRS_SPM_v4_r1') % PC
 
 %% 2. Load Preprocessed Cohort Data & Prune Execution/Debrief
 
@@ -45,7 +45,7 @@ fprintf('\n--- Loading Preprocessed Cohort Data ---\n')
 
 % Preprocess.m saved to Derivatives folder with following file name
 % derivatives_dir = "C:\Users\Jalynn\Documents\GitHub\Mars_fNIRS\Output\Preprocess"; % Laptop
-derivatives_dir = 'D:\GitHub\Mars_fNIRS\Output\Preprocess'; % PC
+derivatives_dir = 'C:\Users\caraa\OneDrive\Documentos\GitHub\Mars_fNIRS\Output\Preprocess'; % PC
 load_file = fullfile(derivatives_dir, "Hb_preprocessed_cohort.mat");
 
 % Error checking if file exists yet
@@ -300,68 +300,12 @@ for i = 1:length(Hb)
     % Modified to include incomplete enroute visits
     has_true = st.iskey('at_true_site') && ~isempty(st('at_true_site').onset);
     has_decoy = st.iskey('at_decoy_site') && ~isempty(st('at_decoy_site').onset);
-    
-    % If the pair arrived at two destinations
-    % if has_true && has_decoy
-    % Issue with &&!! At least one pair was at true then enroute to decoy
-    % but never got to decoy; so the enroute decoy wasn't being added to
-    % the second destination
-    % Sooo instead of every dyad that has visited both enter the if
-    % statement
-    % Every dyad that has visited at least one enters...
-    % if has_true || has_decoy
-
-        % Does that make sense?
-        % Previously, this section needed both 'at' sites to set up second
-        % dest
-        % but now, it uses 'enroute' for second dest too
-
-        % Why do this? 
-        % Enroute decoy site would get included in the first destination if
-        % not categorized as second
-        % This is not an issue in merged pipeline since enroute and at are
-        % merged!
-
-        % Extract the onset of both visits
-        % (1) pulls the first onset, no matter how many times they visited
-        % either
-        % t_true = st('at_true_site').onset(1);
-        % t_decoy = st('at_decoy_site').onset(1);
-        % Modified here as well because now it checks IF the dyad did start
-        % to enter both sites
-        % Now it just sets the other arrival to Inf so the first arrival is
-        % always less than
-        % if has_true,  t_true  = st('at_true_site').onset(1);  else, t_true  = Inf; end
-        % if has_decoy, t_decoy = st('at_decoy_site').onset(1); else, t_decoy = Inf; end
-        
-        % Determine which one came first
-        % if t_true < t_decoy
-        %     % Correct site was visited first! Decoy site is the second destination
-        %     second_dest_blocks = {'at_decoy_site', 'enroute_decoy_site'};
-        % else
-        %     % Decoy site was visited first! True site is the second destination
-        %     second_dest_blocks = {'at_true_site', 'enroute_true_site'};
-        % end
-        
-        % Pool second destination blocks into a nuisance regressor
-        % Similar to tricorder, separate the first and remaining sites
-        % arrived at
-
-        % Creating a new instance so new arrays
-        % sec_onsets = [];
-        % sec_durs = [];
 
     % Loops through site maps instead
     for sm = 1:size(site_map, 1)
 
         raw_key = site_map{sm, 1};
         new_key = site_map{sm, 2};
-
-        % Loop through number of remaining arrivals
-        % for b = 1:length(second_dest_blocks)
-
-            % Extract the name of second destination
-            % b_name = second_dest_blocks{b};
         
         % If that name/event is in the stimulus dictionary
         if st.iskey(raw_key)
@@ -371,23 +315,6 @@ for i = 1:length(Hb)
 
             Hb(i).stimulus = Hb(i).stimulus.remove(raw_key);
 
-            % % If that name/event is in the stimulus dictionary
-            % if st.iskey(b_name)
-            % 
-            %     % Retrieve stimulus block
-            %     b_stim = st(b_name);
-
-                % Retreive onset and dur
-                % sec_onsets = [sec_onsets; b_stim.onset(:)];
-                % sec_durs = [sec_durs;   b_stim.dur(:)];
-
-                % Remove from primary task set
-                % Hb(i).stimulus = Hb(i).stimulus.remove(b_name);
-            % end
-                
-            % Creates the combined nuisance regressor here
-            % Saves the second destination events in a new column in GLM matrix
-            % if ~isempty(sec_onsets)
             if ~isempty(ev.onset)
     
                 % Route any 2nd+ visit to the exact same site into repeat nuisance pool
@@ -395,18 +322,6 @@ for i = 1:length(Hb)
                     repeat_onsets = [repeat_onsets; ev.onset(2:end)];
                     repeat_durs   = [repeat_durs;   ev.dur(2:end)];
                 end
-    
-                % % Takes a subset of onsets and durs
-                % [sec_onsets, s_idx] = sort(sec_onsets);
-                % sec_durs = sec_durs(s_idx);
-                
-                % % Creates new stimulusEvents obj with sub components
-                % sec_stim = nirs.design.StimulusEvents();
-                % sec_stim.name = 'site_second_destination';
-                % sec_stim.onset = sec_onsets;
-                % sec_stim.dur = sec_durs;
-                % sec_stim.amp = ones(size(sec_onsets));
-                % Hb(i).stimulus('site_second_destination') = sec_stim;
     
                 ev_1st = nirs.design.StimulusEvents();
                 ev_1st.name = new_key;
@@ -636,9 +551,6 @@ fprintf('--- Section B Setup Complete (Steps 3, 4, and 5) ---\n\n');
 % identical regressor columns (r = 1.0), triggering a checkRank failure.
 % Apply a minimal +1.0s jitter to tricorder_switch when a collision (<1.0s) occurs.
 
-% With the tricorder split, I'm not sure if the ptp 46? had correct or
-% decoy tricorder so it loops through both 
-
 % Command window prompt
 fprintf('\n--- Evaluating Event Timing Separation Across Cohort ---\n');
 
@@ -649,13 +561,10 @@ for i = 1:length(Hb)
     st = Hb(i).stimulus;
 
     % If stimulus is spam or tricorder
-    % this section is really specific to ptp 46 since it had the same onset
-    % time
-    if st.iskey('spam_pop_up') % && st.iskey('tricorder_switch')
+    if st.iskey('spam_pop_up')
 
         % Collect the onset for both
         s_on = st('spam_pop_up').onset;
-        % t_on = st('tricorder_switch').onset;
 
         % Added for split tricorder
         for tk = {'tricorder_switch_true', 'tricorder_switch_decoy'}
@@ -672,21 +581,18 @@ for i = 1:length(Hb)
                     min_dt = min(dt_matrix(:));
                     
                     % if it's less than one
-                    % as in, if it occurred in the same second..
                     if min_dt < 1.0
         
                         % Command window update
                         fprintf('  Adjusting Participant %02d (%s): min delta = %.2fs (<1.0s threshold).\n', i, t_key, min_dt);
         
                         % Take the tricorder event
-                        % tri_stim = st('tricorder_switch');
                         tri_stim = st(t_key);
         
-                        % And update it's onset time by +1 sec
+                        % And update its onset time by +1 sec
                         tri_stim.onset = tri_stim.onset + 1.0;
         
                         % Save the stimulusEvent
-                        % Hb(i).stimulus('tricorder_switch') = tri_stim;
                         Hb(i).stimulus(t_key) = tri_stim;
         
                         % Command window update
@@ -702,7 +608,6 @@ end
 num_ptps = length(Hb);
 
 % Initialize Parallel Pool if available on the machine
-% Why? First Level takes forever
 if isempty(gcp('nocreate'))
     try
         parpool('Processes');
@@ -712,38 +617,43 @@ if isempty(gcp('nocreate'))
 end
 
 %% 6a. Execute Branch 1 (Primary Model: Mixed Block/Event Canonical HRF)
+% Option 2: Separate null_block and null_event_prespam into parallel GLMs
+% to eliminate 100% nesting collinearity.
 
-% Command window updates
-fprintf('\n--- Running Branch 1: Mixed Block/Event Canonical HRF GLM ---\n');
+fprintf('\n--- Preparing Decoupled Stimulus Sets (Option 2) ---\n');
+Hb_main    = Hb;
+Hb_prespam = Hb;
+
+for i = 1:num_ptps
+    if Hb_main(i).stimulus.iskey('null_event_prespam')
+        Hb_main(i).stimulus = Hb_main(i).stimulus.remove('null_event_prespam');
+    end
+    if Hb_prespam(i).stimulus.iskey('null_block')
+        Hb_prespam(i).stimulus = Hb_prespam(i).stimulus.remove('null_block');
+    end
+end
+
+fprintf('\n--- Running Branch 1A: Main HRF GLM (clean null_block) ---\n');
 fprintf('Fitting %d participants with AR-IRLS...\n', num_ptps);
-
-% Starts a timer because I'm curious how long FirstLevel takes
-% For my setup, HRF and FIR together was about an hour
 t_hrf_start = tic;
-
-% Run the job object
-SubjStats_HRF = job_hrf.run(Hb);
-
-% Collect the elapsed time using the start time
+SubjStats_HRF = job_hrf.run(Hb_main);
 t_hrf_elapsed = toc(t_hrf_start);
+fprintf('Branch 1A complete in %.2f minutes (%.1f s/ptp).\n', ...
+    t_hrf_elapsed / 60, t_hrf_elapsed / num_ptps);
 
-% Command window update on how long it took
-fprintf('Branch 1 complete: %d SubjStats generated in %.2f minutes (%.1f s/ptp).\n', ...
-    length(SubjStats_HRF), t_hrf_elapsed / 60, t_hrf_elapsed / num_ptps);
+fprintf('\n--- Running Branch 1B: Pre-Spam HRF GLM (clean null_event_prespam) ---\n');
+t_pre_start = tic;
+SubjStats_HRF_PreSpam = job_hrf.run(Hb_prespam);
+t_pre_elapsed = toc(t_pre_start);
+fprintf('Branch 1B complete in %.2f minutes (%.1f s/ptp).\n', ...
+    t_pre_elapsed / 60, t_pre_elapsed / num_ptps);
 
-% Checkpoint Save: Guarantee Branch 1 is never lost
-% Even if FirstLevel quits early during FIR
-% save_dir = 'C:\Users\Jalynn\Documents\GitHub\Mars_fNIRS\Output\FirstLevel'; % Laptop
 save_dir = 'D:\GitHub\Mars_fNIRS\Output\FirstLevel'; % PC
-
-% If directory doesn't exist, create it
 if ~exist(save_dir, 'dir'), mkdir(save_dir); end
 
-% Command window update
 fprintf('Saving intermediate Branch 1 checkpoint...\n');
-
-% Save checkpoint
-save(fullfile(save_dir, 'SubjStats_HRF_checkpoint.mat'), 'SubjStats_HRF', '-v7.3');
+save(fullfile(save_dir, 'SubjStats_HRF_checkpoint.mat'), ...
+    'SubjStats_HRF', 'SubjStats_HRF_PreSpam', '-v7.3');
 
 %% 6b. Execute Branch 2 (Model Validation / Shape Evaluation: Targeted FIR)
 
@@ -753,27 +663,8 @@ SubjStats_FIR = [];
 % Command window updates
 fprintf('\n--- Branch 2 (FIR GLM) skipped ---\n');
 
-% % Command window updates
-% fprintf('\n--- Running Branch 2: Finite Impulse Response (FIR) GLM ---\n');
-% fprintf('Fitting targeted impulse deconvolution across %d participants...\n', num_ptps);
-% 
-% % Start timer
-% t_fir_start = tic;
-% 
-% % Run job to preprocess with FIR
-% SubjStats_FIR = job_fir.run(Hb);
-% 
-% % Calculate elapsed time since start
-% t_fir_elapsed = toc(t_fir_start);
-% 
-% % Command window update on the length of time it took for FIR
-% fprintf('Branch 2 complete: %d SubjStats generated in %.2f minutes (%.1f s/ptp).\n', ...
-%     length(SubjStats_FIR), t_fir_elapsed / 60, t_fir_elapsed / num_ptps);
-
 %% 6c. Section C Verification & Save Check
 
-% Command window updates
-% Added the check if empty since FIR is now commented out
 fprintf('\n--- Section C Verification Check ---\n');
 fprintf('SubjStats_HRF array size: [%s]\n', num2str(size(SubjStats_HRF)));
 fprintf('HRF variables on SubjStats(1): %d beta rows estimated.\n', height(SubjStats_HRF(1).table));
@@ -784,17 +675,6 @@ end
 fprintf('--- Section C Execution Complete ---\n\n');
 
 %% Section D: Baseline Contrast Subtraction & Parameter Selection
-
-% Quote from Methods
-% "Short-separation channel time-series were included as first-level
-% nuisance regressors to additionally control for superficial systemic 
-% artifacts."
-
-% Quote from Methods
-% "The activation signal for each of the channels over the session was 
-% then fit to an individual design matrix for each participant, using 
-% custom scripts calling the estimation functions from NIRS-ToolBox 
-% (Ye et al., 2009)."
 
 %% 7. Compute Baseline-Referenced Contrasts (Branch 1 HRF)
 
@@ -817,11 +697,6 @@ task_matched_pairs = { ...
     'certainty_consensus', 'planning_baseline'  ...
 };
 
-    % 'enroute_true_site', 'null_block'; ...
-    % 'enroute_decoy_site', 'null_block'; ...
-    % 'at_true_site', 'null_block'; ...
-    % 'at_decoy_site', 'null_block'; ...
-
 fixation_tasks = { ...
     'planning_individual', ...
     'planning_team', ...
@@ -839,121 +714,66 @@ fixation_tasks = { ...
     'certainty_consensus' ...
 };
 
-    % 'enroute_true_site', ...
-    % 'enroute_decoy_site', ...
-    % 'at_true_site', ...
-    % 'at_decoy_site', ...
-
 %% 7b. Computes first-level contrasts from fitted GLM
 
-% Initializes three types of structs for all contrasts; for taskmatched;
-% and fixations
 Contrasts_HRF = struct();
 Contrasts_HRF.TaskMatched = struct();
 Contrasts_HRF.Fixation = struct();
 
-% Extract num of ptps from HRF channelStats obj
 num_ptps = length(SubjStats_HRF);
 
-% For each of the task matched pairs
 for p = 1:size(task_matched_pairs, 1)
-
-    % .() creates a struct from a string var
-    % repmat replicates an empty channelStats to avoid dynamic array
-    % resizing inside of a loop
     Contrasts_HRF.TaskMatched.(task_matched_pairs{p, 1}) = repmat(nirs.core.ChannelStats, num_ptps, 1);
-
 end
 
-% For each of the fixation tasks
 for t = 1:length(fixation_tasks)
-
-    % .() creates a struct from a string var
-    % repmat again replicates an empty channelStat
     Contrasts_HRF.Fixation.(fixation_tasks{t}) = repmat(nirs.core.ChannelStats, num_ptps, 1);
-
 end
 
-% Command window update
 fprintf('Computing dual-baseline contrasts across %d participants...\n', num_ptps);
 
-% Start timer again for curiosity sake
 t_contrast_start = tic;
 
 % Loop through each participant
 for i = 1:num_ptps
 
-    % Extract the i-th ptp GLM results
     stats_i = SubjStats_HRF(i);
-
-    % Extract name of conditions/events available
     cond_names = stats_i.conditions;
 
-    % Added to pull the onsets of each of the '1st' site visits
-    % 1st as in 1st visit to true/decoy, not that they are the 1st
-    % If it doesn't exist - Onset is Inf; for ptps that didn't visit the site
-    % else assign the onset
     st_i = Hb(i).stimulus;
     t_en_true  = Inf; if st_i.iskey('enroute_true_site_1st')  && ~isempty(st_i('enroute_true_site_1st').onset),  t_en_true  = st_i('enroute_true_site_1st').onset(1);  end
     t_en_decoy = Inf; if st_i.iskey('enroute_decoy_site_1st') && ~isempty(st_i('enroute_decoy_site_1st').onset), t_en_decoy = st_i('enroute_decoy_site_1st').onset(1); end
     t_at_true  = Inf; if st_i.iskey('at_true_site_1st')       && ~isempty(st_i('at_true_site_1st').onset),       t_at_true  = st_i('at_true_site_1st').onset(1);       end
     t_at_decoy = Inf; if st_i.iskey('at_decoy_site_1st')      && ~isempty(st_i('at_decoy_site_1st').onset),      t_at_decoy = st_i('at_decoy_site_1st').onset(1);      end
 
-    % This section detects the fixation baseline for the current ptp
-    
-    % strcmpi is case sensitive matching
-    % Returns the first match in the fixation baseline list that matches
-    % the current stimulus event
     idx_fix_start = find(strcmpi(cond_names, 'fixation_baseline_start') | ...
                          strcmpi(cond_names, 'fixation_baseline_start:canonical'), 1);
     idx_fix_end = find(strcmpi(cond_names, 'fixation_baseline_end') | ...
                          strcmpi(cond_names, 'fixation_baseline_end:canonical'), 1);
     
-    % True or false for if the start and end exist
     has_start = ~isempty(idx_fix_start);
     has_end = ~isempty(idx_fix_end);
     
-    % Pre-compute fixation weights [col_index, weight] and label for logging
-    % if both the start and end fixation exist
     if has_start && has_end
-        % Creates 2x2 matrix each holding -0.5 weights keep scaled to -1.0
-        % total
         fix_weights = [idx_fix_start, -0.5; idx_fix_end, -0.5];
         fix_desc = 'mean(fix_start, fix_end)';
     elseif has_start
-        % Assigns the full -1.0 weight
         fix_weights = [idx_fix_start, -1.0];
         fix_desc = 'fixation_baseline_start';
     elseif has_end
-        % Assigns the full -1.0 weight
         fix_weights = [idx_fix_end, -1.0];
         fix_desc = 'fixation_baseline_end';
     else
-        % Empty matrix as no fixation baseline is available
         fix_weights = [];
         fix_desc = '';
     end
 
     % Branch one: Task-Matched Baselines
-    
-    % Loop through each targetted pair
     for p = 1:size(task_matched_pairs, 1)
 
-        % % Extract the target names (task-matched)
         task_name = task_matched_pairs{p, 1};
         base_name = task_matched_pairs{p, 2};
-        % 
-        % % Extract the column indexes
-        % % idx_task = find(strcmpi(cond_names, task_name) | strcmpi(cond_names, [task_name ':canonical']), 1);
-        % % When basis_with_derive.incDeriv is set to true, it adds :0X
-        % idx_task = find(strcmpi(cond_names, task_name) | ...
-        %         strcmpi(cond_names, [task_name ':01']) | ...
-        %         strcmpi(cond_names, [task_name ':canonical']), 1);
 
-        % Replaced for contrasts since 10 similar site contrasts with only
-        % four regressors; here we pick which regressors to apply based on
-        % ptps first visited site vs. when they visited a site first
-        % Map contrast name (task_name) to actual GLM regressor name (reg_name)
         reg_name = task_name;
         switch task_name
             % Site-Locked (any order)
@@ -973,90 +793,59 @@ for i = 1:num_ptps
                 elseif isfinite(t_at_decoy), reg_name = 'at_decoy_site_1st';
                 else, reg_name = ''; 
                 end
-
-            % % Site + Time-Locked (1st visit AND 1st site overall)
-            % case 'enroute_true_1st_sitetime',  if ~(isfinite(t_en_true)  && t_en_true  < t_en_decoy), reg_name = ''; else, reg_name = 'enroute_true_site_1st';  end
-            % case 'at_true_1st_sitetime',       if ~(isfinite(t_at_true)  && t_at_true  < t_at_decoy), reg_name = ''; else, reg_name = 'at_true_site_1st';       end
-            % case 'enroute_decoy_1st_sitetime', if ~(isfinite(t_en_decoy) && t_en_decoy < t_en_true),  reg_name = ''; else, reg_name = 'enroute_decoy_site_1st'; end
-            % case 'at_decoy_1st_sitetime',      if ~(isfinite(t_at_decoy) && t_at_decoy < t_at_true),  reg_name = ''; else, reg_name = 'at_decoy_site_1st';      end
         end
         if isempty(reg_name), continue; end
         
+        % Route spam_pop_up - null_event_prespam to the decoupled PreSpam GLM
+        if strcmpi(task_name, 'spam_pop_up') && strcmpi(base_name, 'null_event_prespam')
+            active_stats = SubjStats_HRF_PreSpam(i);
+            active_conds = active_stats.conditions;
+        else
+            active_stats = stats_i;
+            active_conds = cond_names;
+        end
+
         % Extract the column indexes (using reg_name)
-        idx_task = find(strcmpi(cond_names, reg_name) | ...
-                strcmpi(cond_names, [reg_name ':01']) | ...
-                strcmpi(cond_names, [reg_name ':canonical']), 1);
+        idx_task = find(strcmpi(active_conds, reg_name) | ...
+            strcmpi(active_conds, [reg_name ':01']) | ...
+            strcmpi(active_conds, [reg_name ':canonical']), 1);
 
-        % I found out using 'disp(SubjStats_HRF(1).conditions)'
-        idx_base = find(strcmpi(cond_names, base_name) | strcmpi(cond_names, [base_name ':canonical']), 1);
-        
-        % If the ptp had that target task
+        idx_base = find(strcmpi(active_conds, base_name) | ...
+            strcmpi(active_conds, [base_name ':canonical']), 1);
+
         if ~isempty(idx_task)
-
-            % Initialize a 1xK vecotr of zeros
-            c = zeros(1, length(cond_names));
-
-            % Set target weight to +1.0 
+            c = zeros(1, length(active_conds));
             c(idx_task) = 1.0;
-            
-            % If participant has the task-matched baseline, use it (-1.0)
-            % Recall the -1.0 definitions before the for loop
+
             if ~isempty(idx_base)
                 c(idx_base) = -1.0;
                 desc_str = sprintf('%s - %s', task_name, base_name);
-            % Fallback to fixation baseline (averaged or single) if task baseline is missing
-            elseif ~isempty(fix_weights)
+            elseif ~isempty(fix_weights) && ~strcmpi(task_name, 'spam_pop_up')
                 for w = 1:size(fix_weights, 1)
                     c(fix_weights(w, 1)) = fix_weights(w, 2);
                 end
                 desc_str = sprintf('%s - %s', task_name, fix_desc);
-            % No baseline available
             else
                 continue;
             end
-            
-            % Try executing and storing the task-matched contrasts
+
             try
-
-                % Calls ttest on channelStat returning beta, t-test, p-val
-                % for all channels
-                c_stats = stats_i.ttest(c);
-
-                % Stores readable contrasts formula
+                c_stats = active_stats.ttest(c);
                 c_stats.description = desc_str;
-
-                % Saves teh resulting contrasts into ptp i's pre-allocated
-                % spot
                 Contrasts_HRF.TaskMatched.(task_name)(i) = c_stats;
-            % Captures any runtime errors
             catch ME
                 fprintf('  [Ptp %02d] TaskMatched contrast %s failed: %s\n', i, task_name, ME.message);
             end
         end
-    end
+    end % <--- RESTORED MISSING END FOR 'for p' LOOP
     
     % Branch two: Physiological fixation baselines
-
-    % Check if ptp has fixation period (at least one)
     if ~isempty(fix_weights)
 
-        % Loop for each fixation period
         for t = 1:length(fixation_tasks)
 
-            % % Extract task name
             task_name = fixation_tasks{t};
-            % 
-            % % Find the task regressor cond_names 
-            % % idx_task = find(strcmpi(cond_names, task_name) | strcmpi(cond_names, [task_name ':canonical']), 1);
-            % % When basis_with_derive.incDeriv is set to true, it adds :0X
-            % idx_task = find(strcmpi(cond_names, task_name) | ...
-            %         strcmpi(cond_names, [task_name ':01']) | ...
-            %         strcmpi(cond_names, [task_name ':canonical']), 1);
 
-            % Replaced for contrasts since 10 similar site contrasts with only
-            % four regressors; here we pick which regressors to apply based on
-            % ptps first visited site vs. when they visited a site first
-            % Map contrast name (task_name) to actual GLM regressor name (reg_name)
             reg_name = task_name;
             switch task_name
                 % Site-Locked (any order)
@@ -1074,84 +863,50 @@ for i = 1:num_ptps
                     if t_at_true < t_at_decoy, reg_name = 'at_true_site_1st';
                     elseif isfinite(t_at_decoy), reg_name = 'at_decoy_site_1st';
                     else, reg_name = ''; end
-
-                % % Site + Time-Locked (1st visit AND 1st site overall)
-                % case 'enroute_true_1st_sitetime',  if ~(isfinite(t_en_true)  && t_en_true  < t_en_decoy), reg_name = ''; else, reg_name = 'enroute_true_site_1st';  end
-                % case 'at_true_1st_sitetime',       if ~(isfinite(t_at_true)  && t_at_true  < t_at_decoy), reg_name = ''; else, reg_name = 'at_true_site_1st';       end
-                % case 'enroute_decoy_1st_sitetime', if ~(isfinite(t_en_decoy) && t_en_decoy < t_en_true),  reg_name = ''; else, reg_name = 'enroute_decoy_site_1st'; end
-                % case 'at_decoy_1st_sitetime',      if ~(isfinite(t_at_decoy) && t_at_decoy < t_at_true),  reg_name = ''; else, reg_name = 'at_decoy_site_1st';      end
             end
             if isempty(reg_name), continue; end
 
-            % Find the task regressor cond_names (using reg_name)
             idx_task = find(strcmpi(cond_names, reg_name) | ...
                     strcmpi(cond_names, [reg_name ':01']) | ...
                     strcmpi(cond_names, [reg_name ':canonical']), 1);
-
-            % I found out using 'disp(SubjStats_HRF(1).conditions)'
                     
-            % If ptp has data for this task
             if ~isempty(idx_task)
 
-                % New zero contrast vector - set target weight to +1.0
                 c_fix = zeros(1, length(cond_names));
                 c_fix(idx_task) = 1.0;
                 
-                % Apply fixation baseline weight(s)
-                % Loop fixation weight rows
                 for w = 1:size(fix_weights, 1)
-
-                    % Assigns -0.5 to both fixation or only -1.0 if only
-                    % one
                     c_fix(fix_weights(w, 1)) = fix_weights(w, 2);
                 end
                 
-                % Run contrasts
                 try
-
-                    % Calls ttest on channelStat returning beta, t-test, p-val
-                    % for all channels
                     c_stats = stats_i.ttest(c_fix);
-
-                    % Stores readable contrasts formula
                     c_stats.description = sprintf('%s - %s', task_name, fix_desc);
-
-                    % Saves teh resulting contrasts into ptp i's pre-allocated
-                    % spot
                     Contrasts_HRF.Fixation.(task_name)(i) = c_stats;
-                % Captures any runtime errors
                 catch ME
                     fprintf('  [Ptp %02d] Fixation contrast %s failed: %s\n', i, task_name, ME.message);
                 end
             end
         end
     else
-        % No ptp should be missing both fixations
         fprintf('  [Ptp %02d] Missing both fixation periods. Skipping Option B.\n', i);
     end
 end
 
-% How long did it take since start time
 t_contrast_elapsed = toc(t_contrast_start);
-
-% Command window prompt update on length
 fprintf('Dual contrasts completed in %.2f seconds!\n', t_contrast_elapsed);
 
 %% Section E. Save Results to Derivatives
 
-% Assign directory
 % save_dir = 'C:\Users\Jalynn\Documents\GitHub\Mars_fNIRS\Output\FirstLevel'; % Laptop
 save_dir = 'D:\GitHub\Mars_fNIRS\Output\FirstLevel'; % PC
 
-% If the folder does not exist, create it
 if ~exist(save_dir, 'dir')
     mkdir(save_dir);
 end
 
-% Create new file
 results_file = fullfile(save_dir, 'FirstLevel_Cohort_Stats.mat');
 
-% Command window prints and save file
 fprintf('Saving results to: %s ...\n', results_file);
-save(results_file, 'SubjStats_HRF', 'SubjStats_FIR', 'Contrasts_HRF');
+save(results_file, 'SubjStats_HRF', 'SubjStats_HRF_PreSpam', 'SubjStats_FIR', 'Contrasts_HRF', '-v7.3');
 fprintf('Saved successfully. FirstLevel.m complete.\n\n');
