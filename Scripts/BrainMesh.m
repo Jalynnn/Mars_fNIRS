@@ -4,7 +4,7 @@
 %  projected onto Colin27 for Significant Channels and ROIs (Active Unmerged Pipeline).
 %  =========================================================================
 clc;
-ghwrqofhleqwufwqe
+
 % Define paths (Active unmerged pipeline)
 % project_root = 'D:\GitHub\Mars_fNIRS'; % PC
 project_root = 'C:\Users\Jalynn\Documents\GitHub\Mars_fNIRS'; % Laptop
