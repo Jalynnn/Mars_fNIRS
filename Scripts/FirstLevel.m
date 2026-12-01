@@ -711,39 +711,78 @@ if isempty(gcp('nocreate'))
     end
 end
 
+% %% 6a. Execute Branch 1 (Primary Model: Mixed Block/Event Canonical HRF)
+% 
+% % Command window updates
+% fprintf('\n--- Running Branch 1: Mixed Block/Event Canonical HRF GLM ---\n');
+% fprintf('Fitting %d participants with AR-IRLS...\n', num_ptps);
+% 
+% % Starts a timer because I'm curious how long FirstLevel takes
+% % For my setup, HRF and FIR together was about an hour
+% t_hrf_start = tic;
+% 
+% % Run the job object
+% SubjStats_HRF = job_hrf.run(Hb);
+% 
+% % Collect the elapsed time using the start time
+% t_hrf_elapsed = toc(t_hrf_start);
+% 
+% % Command window update on how long it took
+% fprintf('Branch 1 complete: %d SubjStats generated in %.2f minutes (%.1f s/ptp).\n', ...
+%     length(SubjStats_HRF), t_hrf_elapsed / 60, t_hrf_elapsed / num_ptps);
+% 
+% % Checkpoint Save: Guarantee Branch 1 is never lost
+% % Even if FirstLevel quits early during FIR
+% % save_dir = 'C:\Users\Jalynn\Documents\GitHub\Mars_fNIRS\Output\FirstLevel'; % Laptop
+% save_dir = 'D:\GitHub\Mars_fNIRS\Output\FirstLevel'; % PC
+% 
+% % If directory doesn't exist, create it
+% if ~exist(save_dir, 'dir'), mkdir(save_dir); end
+% 
+% % Command window update
+% fprintf('Saving intermediate Branch 1 checkpoint...\n');
+% 
+% % Save checkpoint
+% save(fullfile(save_dir, 'SubjStats_HRF_checkpoint.mat'), 'SubjStats_HRF', '-v7.3');
+
 %% 6a. Execute Branch 1 (Primary Model: Mixed Block/Event Canonical HRF)
+% Option 2: Separate null_block and null_event_prespam into parallel GLMs
+% to eliminate 100% nesting collinearity.
 
-% Command window updates
-fprintf('\n--- Running Branch 1: Mixed Block/Event Canonical HRF GLM ---\n');
+fprintf('\n--- Preparing Decoupled Stimulus Sets (Option 2) ---\n');
+Hb_main = Hb;
+Hb_prespam = Hb;
+
+for i = 1:num_ptps
+    if Hb_main(i).stimulus.iskey('null_event_prespam')
+        Hb_main(i).stimulus = Hb_main(i).stimulus.remove('null_event_prespam');
+    end
+    if Hb_prespam(i).stimulus.iskey('null_block')
+        Hb_prespam(i).stimulus = Hb_prespam(i).stimulus.remove('null_block');
+    end
+end
+
+fprintf('\n--- Running Branch 1A: Main HRF GLM (clean null_block) ---\n');
 fprintf('Fitting %d participants with AR-IRLS...\n', num_ptps);
-
-% Starts a timer because I'm curious how long FirstLevel takes
-% For my setup, HRF and FIR together was about an hour
 t_hrf_start = tic;
-
-% Run the job object
-SubjStats_HRF = job_hrf.run(Hb);
-
-% Collect the elapsed time using the start time
+SubjStats_HRF = job_hrf.run(Hb_main);
 t_hrf_elapsed = toc(t_hrf_start);
+fprintf('Branch 1A complete in %.2f minutes (%.1f s/ptp).\n', ...
+    t_hrf_elapsed / 60, t_hrf_elapsed / num_ptps);
 
-% Command window update on how long it took
-fprintf('Branch 1 complete: %d SubjStats generated in %.2f minutes (%.1f s/ptp).\n', ...
-    length(SubjStats_HRF), t_hrf_elapsed / 60, t_hrf_elapsed / num_ptps);
+fprintf('\n--- Running Branch 1B: Pre-Spam HRF GLM (clean null_event_prespam) ---\n');
+t_pre_start = tic;
+SubjStats_HRF_PreSpam = job_hrf.run(Hb_prespam);
+t_pre_elapsed = toc(t_pre_start);
+fprintf('Branch 1B complete in %.2f minutes (%.1f s/ptp).\n', ...
+    t_pre_elapsed / 60, t_pre_elapsed / num_ptps);
 
-% Checkpoint Save: Guarantee Branch 1 is never lost
-% Even if FirstLevel quits early during FIR
-% save_dir = 'C:\Users\Jalynn\Documents\GitHub\Mars_fNIRS\Output\FirstLevel'; % Laptop
 save_dir = 'D:\GitHub\Mars_fNIRS\Output\FirstLevel'; % PC
-
-% If directory doesn't exist, create it
 if ~exist(save_dir, 'dir'), mkdir(save_dir); end
 
-% Command window update
 fprintf('Saving intermediate Branch 1 checkpoint...\n');
-
-% Save checkpoint
-save(fullfile(save_dir, 'SubjStats_HRF_checkpoint.mat'), 'SubjStats_HRF', '-v7.3');
+save(fullfile(save_dir, 'SubjStats_HRF_checkpoint.mat'), ...
+    'SubjStats_HRF', 'SubjStats_HRF_PreSpam', '-v7.3');
 
 %% 6b. Execute Branch 2 (Model Validation / Shape Evaluation: Targeted FIR)
 
@@ -982,55 +1021,96 @@ for i = 1:num_ptps
         end
         if isempty(reg_name), continue; end
         
+        % % Extract the column indexes (using reg_name)
+        % idx_task = find(strcmpi(cond_names, reg_name) | ...
+        %         strcmpi(cond_names, [reg_name ':01']) | ...
+        %         strcmpi(cond_names, [reg_name ':canonical']), 1);
+        % 
+        % % I found out using 'disp(SubjStats_HRF(1).conditions)'
+        % idx_base = find(strcmpi(cond_names, base_name) | strcmpi(cond_names, [base_name ':canonical']), 1);
+        % 
+        % % If the ptp had that target task
+        % if ~isempty(idx_task)
+        % 
+        %     % Initialize a 1xK vecotr of zeros
+        %     c = zeros(1, length(cond_names));
+        % 
+        %     % Set target weight to +1.0 
+        %     c(idx_task) = 1.0;
+        % 
+        %     % If participant has the task-matched baseline, use it (-1.0)
+        %     % Recall the -1.0 definitions before the for loop
+        %     if ~isempty(idx_base)
+        %         c(idx_base) = -1.0;
+        %         desc_str = sprintf('%s - %s', task_name, base_name);
+        %     % Fallback to fixation baseline (averaged or single) if task baseline is missing
+        %     elseif ~isempty(fix_weights)
+        %         for w = 1:size(fix_weights, 1)
+        %             c(fix_weights(w, 1)) = fix_weights(w, 2);
+        %         end
+        %         desc_str = sprintf('%s - %s', task_name, fix_desc);
+        %     % No baseline available
+        %     else
+        %         continue;
+        % %     end
+        % 
+        %     % Try executing and storing the task-matched contrasts
+        %     try
+        % 
+        %         % Calls ttest on channelStat returning beta, t-test, p-val
+        %         % for all channels
+        %         c_stats = stats_i.ttest(c);
+        % 
+        %         % Stores readable contrasts formula
+        %         c_stats.description = desc_str;
+        % 
+        %         % Saves teh resulting contrasts into ptp i's pre-allocated
+        %         % spot
+        %         Contrasts_HRF.TaskMatched.(task_name)(i) = c_stats;
+        %     % Captures any runtime errors
+        %     catch ME
+        %         fprintf('  [Ptp %02d] TaskMatched contrast %s failed: %s\n', i, task_name, ME.message);
+        %     end
+        % end
+        % Route spam_pop_up - null_event_prespam to the decoupled PreSpam GLM
+        if strcmpi(task_name, 'spam_pop_up') && strcmpi(base_name, 'null_event_prespam')
+            active_stats = SubjStats_HRF_PreSpam(i);
+            active_conds = active_stats.conditions;
+        else
+            active_stats = stats_i;
+            active_conds = cond_names;
+        end
+
         % Extract the column indexes (using reg_name)
-        idx_task = find(strcmpi(cond_names, reg_name) | ...
-                strcmpi(cond_names, [reg_name ':01']) | ...
-                strcmpi(cond_names, [reg_name ':canonical']), 1);
+        idx_task = find(strcmpi(active_conds, reg_name) | ...
+            strcmpi(active_conds, [reg_name ':01']) | ...
+            strcmpi(active_conds, [reg_name ':canonical']), 1);
 
-        % I found out using 'disp(SubjStats_HRF(1).conditions)'
-        idx_base = find(strcmpi(cond_names, base_name) | strcmpi(cond_names, [base_name ':canonical']), 1);
-        
-        % If the ptp had that target task
+        idx_base = find(strcmpi(active_conds, base_name) | ...
+            strcmpi(active_conds, [base_name ':canonical']), 1);
+
         if ~isempty(idx_task)
-
-            % Initialize a 1xK vecotr of zeros
-            c = zeros(1, length(cond_names));
-
-            % Set target weight to +1.0 
+            c = zeros(1, length(active_conds));
             c(idx_task) = 1.0;
-            
-            % If participant has the task-matched baseline, use it (-1.0)
-            % Recall the -1.0 definitions before the for loop
+
             if ~isempty(idx_base)
                 c(idx_base) = -1.0;
                 desc_str = sprintf('%s - %s', task_name, base_name);
-            % Fallback to fixation baseline (averaged or single) if task baseline is missing
-            elseif ~isempty(fix_weights)
+            elseif ~isempty(fix_weights) && ~strcmpi(task_name, 'spam_pop_up')
                 for w = 1:size(fix_weights, 1)
                     c(fix_weights(w, 1)) = fix_weights(w, 2);
                 end
                 desc_str = sprintf('%s - %s', task_name, fix_desc);
-            % No baseline available
             else
                 continue;
             end
-            
-            % Try executing and storing the task-matched contrasts
+
             try
-
-                % Calls ttest on channelStat returning beta, t-test, p-val
-                % for all channels
-                c_stats = stats_i.ttest(c);
-
-                % Stores readable contrasts formula
+                c_stats = active_stats.ttest(c);
                 c_stats.description = desc_str;
-
-                % Saves teh resulting contrasts into ptp i's pre-allocated
-                % spot
                 Contrasts_HRF.TaskMatched.(task_name)(i) = c_stats;
-            % Captures any runtime errors
             catch ME
-                fprintf('  [Ptp %02d] TaskMatched contrast %s failed: %s\n', i, task_name, ME.message);
+                fprintf('[Ptp %02d] TaskMatched contrast %s failed: %s\n', i, task_name, ME.message);
             end
         end
     end
@@ -1155,3 +1235,5 @@ results_file = fullfile(save_dir, 'FirstLevel_Cohort_Stats.mat');
 fprintf('Saving results to: %s ...\n', results_file);
 save(results_file, 'SubjStats_HRF', 'SubjStats_FIR', 'Contrasts_HRF');
 fprintf('Saved successfully. FirstLevel.m complete.\n\n');
+
+save(results_file, 'SubjStats_HRF', 'SubjStats_HRF_PreSpam', 'SubjStats_FIR', 'Contrasts_HRF', '-v7.3');
